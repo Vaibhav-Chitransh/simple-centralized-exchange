@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  orders Order[]
+  fills  Fill[]
+}
+
+model Stock {
+  id     Int    @id @default(autoincrement())
+  symbol String @unique
+  title  String
+
+  orders Order[]
+  fills  Fill[]
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  userId      String
+  stockSymbol String
+  side        Side
+  type        OrderType
+  price       Float?      // null for MARKET orders
+  qty         Float
+  filledQty   Float       @default(0)
+  status      OrderStatus @default(OPEN)
+  createdAt   DateTime    @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  stock Stock @relation(fields: [stockSymbol], references: [symbol])
+  fills Fill[]
+}
+
+model Fill {
+  id          String   @id @default(uuid())
+  orderId     String
+  userId      String
+  stockSymbol String
+  side        Side
+  price       Float
+  qty         Float
+  createdAt   DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+  stock Stock @relation(fields: [stockSymbol], references: [symbol])
+}
+
+enum Side {
+  BUY
+  SELL
+}
+
+enum OrderType {
+  LIMIT
+  MARKET
+}
+
+enum OrderStatus {
+  OPEN
+  FILLED
+  PARTIALLY_FILLED
+  CANCELLED
+}
